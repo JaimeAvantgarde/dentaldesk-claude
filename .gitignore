@@ -1,0 +1,14 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+Package.resolved
+*.xcodeproj
+*.xcworkspace
+*.xcuserstate
+*.xcscheme
+xcuserdata/
+.netrc
+.env
+.env.local
+*.log
