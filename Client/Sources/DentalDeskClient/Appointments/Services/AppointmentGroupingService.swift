@@ -3,11 +3,19 @@ import Foundation
 /// Agrupa citas por día calendario para consumo en la app.
 ///
 /// Pensado como cache local cuando el endpoint del backend no responde.
+///
+/// La clave de día se calcula siempre en la zona horaria de la clínica
+/// (`ClinicTimeZone`). El `Calendar` que se inyecta sigue siendo útil para
+/// decidir reglas calendáricas (locale, firstWeekday) pero su `timeZone` se
+/// reemplaza internamente por la de la clínica para garantizar agrupación
+/// consistente con independencia del Mac de la recepción.
 public struct AppointmentGroupingService: Sendable {
     private let calendar: Calendar
 
     public init(calendar: Calendar = .current) {
-        self.calendar = calendar
+        var clinicCalendar = calendar
+        clinicCalendar.timeZone = ClinicTimeZone.timeZone
+        self.calendar = clinicCalendar
     }
 
     public func dayKey(for date: Date) -> String {

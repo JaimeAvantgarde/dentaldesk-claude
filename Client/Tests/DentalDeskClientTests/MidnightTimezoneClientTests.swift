@@ -51,6 +51,30 @@ final class MidnightTimezoneClientTests: XCTestCase {
         )
     }
 
+    /// Regresión DST de invierno: en enero la zona Europe/Madrid es +01:00.
+    /// Una cita a las 00:30 hora Madrid del 15 de enero corresponde a
+    /// 23:30 UTC del 14 de enero. Debe agruparse en "2026-01-15".
+    func test_appointmentAtMadridMidnight_inWinterDST_groupsInMadridDay() throws {
+        let dto = AppointmentDTO(
+            id: UUID().uuidString,
+            patientName: "Madrugada Invierno",
+            dentistName: "Dra. García",
+            scheduledAt: "2026-01-14T23:30:00.000Z", // 00:30 Madrid del 15 ene (no DST)
+            status: "confirmed",
+            reason: "Urgencia",
+            createdAt: "2026-01-10T08:00:00.000Z",
+            updatedAt: "2026-01-10T08:00:00.000Z"
+        )
+        let appointment = try AppointmentMapper().toDomain(dto)
+
+        var foreignCalendar = Calendar(identifier: .gregorian)
+        foreignCalendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let svc = AppointmentGroupingService(calendar: foreignCalendar)
+
+        let groups = svc.groupedByDay([appointment])
+        XCTAssertEqual(groups.first?.day, "2026-01-15")
+    }
+
     /// Versión que sí funciona: cuando se le pasa explícitamente un calendar
     /// Europe/Madrid, el agrupado es correcto. Esto demuestra que la lógica
     /// es buena pero la inyección por defecto está mal.
