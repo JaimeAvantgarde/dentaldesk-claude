@@ -7,7 +7,11 @@ public enum AppointmentMappingError: Error, Equatable {
 }
 
 public struct AppointmentMapper: Sendable {
-    public init() {}
+    private let grouping: AppointmentGroupingService
+
+    public init(grouping: AppointmentGroupingService = AppointmentGroupingService()) {
+        self.grouping = grouping
+    }
 
     public func toDomain(_ dto: AppointmentDTO) throws -> Appointment {
         guard let id = UUID(uuidString: dto.id) else {
@@ -38,9 +42,17 @@ public struct AppointmentMapper: Sendable {
     }
 
     public func toDayGroup(_ dto: GroupedAppointmentsDTO) throws -> DayGroup {
-        DayGroup(
-            day: dto.day,
-            appointments: try dto.appointments.map(toDomain)
-        )
+        let appointments = try dto.appointments.map(toDomain)
+        // El día siempre se computa en zona horaria de la clínica a partir de
+        // la cita representativa, sin confiar en el `day` que llega del
+        // servidor: blindamos el cliente frente a respuestas históricas o
+        // versiones del backend con bugs de zona horaria.
+        let day: String
+        if let reference = appointments.first {
+            day = grouping.dayKey(for: reference.scheduledAt)
+        } else {
+            day = dto.day
+        }
+        return DayGroup(day: day, appointments: appointments)
     }
 }

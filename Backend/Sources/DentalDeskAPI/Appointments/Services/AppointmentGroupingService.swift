@@ -3,12 +3,18 @@ import Foundation
 /// Agrupa una lista de citas por el día calendario en el que se programan.
 /// Devuelve una lista ordenada cronológicamente por día para uso del endpoint
 /// `GET /appointments/grouped-by-day`.
-public struct AppointmentGroupingService {
-    private let dayKeyFormatter: ISO8601DateFormatter
+///
+/// La clave de día se calcula siempre en la zona horaria de la clínica
+/// (`ClinicTimeZone`), independientemente de la zona horaria del proceso.
+public struct AppointmentGroupingService: Sendable {
+    private let dayKeyFormatter: DateFormatter
 
     public init() {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withFullDate, .withDashSeparatorInDate]
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = ClinicTimeZone.calendar
+        formatter.timeZone = ClinicTimeZone.timeZone
         self.dayKeyFormatter = formatter
     }
 
